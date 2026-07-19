@@ -129,7 +129,7 @@ class BruteEngine:
                 return Result(protocol_name, self.host, self.port, username, password, False, "Iptal edildi", time.monotonic() - t0)
             except Exception as e:
                 last_error = str(e)
-                debug_log_error(f"[{protocol_name}] {self.host}:{self.port} {username}:{password[:2]}*** -> {e}", e)
+                debug_log_error(f"[{protocol_name}] {self.host}:{self.port} {username}:*** -> {e}", e)
                 if attempt < self.max_retries:
                     await asyncio.sleep(0.5 * (attempt + 1))
         return Result(protocol_name, self.host, self.port, username, password, False, last_error, time.monotonic() - t0)
@@ -145,9 +145,9 @@ class BruteEngine:
 
             handler, protocol_name, username, password, cred_index = item
 
+            if self.rate_limit > 0:
+                await asyncio.sleep(self.rate_limit)
             async with sem:
-                if self.rate_limit > 0:
-                    await asyncio.sleep(self.rate_limit)
                 result = await self._try_single(handler, protocol_name, username, password)
 
             async with self._lock:

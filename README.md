@@ -401,7 +401,7 @@ netw-pwn/
 | HTTPS Basic | 443 | aiohttp |
 | HTTP POST | 80 | aiohttp |
 | SMB | 445 | impacket |
-| RDP | 3389 | socket (desteklenmiyor) |
+| RDP | 3389 | impacket + ssl (NLA) |
 | MySQL | 3306 | pymysql + cryptography |
 | PostgreSQL | 5432 | asyncpg |
 | Redis | 6379 | redis |

@@ -47,7 +47,7 @@ def _des_encrypt_block(block_bits: list, key_bits: list) -> list:
         sbox_out = _des_sbox_substitution(xored)
         permuted_sbox = _des_permute_p(sbox_out)
         left, right = right, [left[j] ^ permuted_sbox[j] for j in range(32)]
-    return [_des_fp[j] for j in range(64) for _ in [0]][:64] if False else [_apply_fp(right + left)]
+    return _apply_fp(right + left)
 
 
 def _apply_fp(combined: list) -> list:

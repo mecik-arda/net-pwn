@@ -59,7 +59,7 @@ def _identify_service(port: int, banner: str) -> str:
     elif b.startswith("rfb "):
         ver = banner.split(" ")[1] if len(banner.split(" ")) > 1 else ""
         result = f"vnc ({ver})" if ver else "vnc"
-    elif len(b) > 0 and b[0] == "\x16" or "ssl" in b:
+    elif (len(b) > 0 and b[0] == "\x16") or "ssl" in b:
         result = PORT_SERVICE_MAP.get(port, "tls/ssl")
     elif banner.startswith("+") or banner.startswith("-") or banner.startswith(":"):
         result = f"redis ({banner[:40]})"

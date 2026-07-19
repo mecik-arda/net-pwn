@@ -70,7 +70,7 @@ PROTOCOL_DEPS = {
     "https": ("aiohttp",),
     "http-post": ("aiohttp",),
     "smb": ("impacket",),
-    "rdp": ("rdp-disabled",),
+    "rdp": ("impacket",),
     "mysql": ("pymysql", "cryptography"),
     "postgres": ("asyncpg",),
     "redis": ("redis",),
@@ -83,7 +83,7 @@ PROTOCOL_DEPS = {
     "snmp": ("pysnmp",),
 }
 
-_UNSUPPORTED = {"rdp"}
+_UNSUPPORTED = set()
 
 
 def check_dependencies(protocol_names: list) -> list:

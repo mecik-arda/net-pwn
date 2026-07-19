@@ -98,7 +98,7 @@ def debug_log(msg: str):
 
 
 def debug_log_error(msg: str, exc: Exception = None):
-    _logger.error(msg, exc_info=exc is not None)
+    _logger.error(msg, exc_info=exc)
 
 
 def setup_logger(file_path: str = None, syslog: bool = False, console_level: str = None):

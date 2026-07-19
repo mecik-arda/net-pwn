@@ -111,10 +111,10 @@ def saldir(
         mutated = mutate_passwords(base_words, company=company, leet=True, special=True, capitalize=True)
         if username:
             credentials = [(username, p) for p in mutated]
-        elif userlist:
-            users = load_wordlist(str(userlist))
-            credentials = [(u, p) for u in users for p in mutated]
-        console.print(f"[bright_magenta][~] Mutasyon:[/] [bright_green]{original_count}[/] -> [bright_yellow]{len(mutated)}[/] parola")
+        else:
+            unique_users = list(dict.fromkeys(u for u, _ in credentials))
+            credentials = [(u, p) for u in unique_users for p in mutated]
+        console.print(f"[bright_magenta][~] Mutasyon:[/] [bright_green]{original_count}[/] -> [bright_yellow]{len(credentials)}[/] parola")
 
     if not credentials:
         console.print("[bright_red]Kimlik yuklenemedi![/]")
