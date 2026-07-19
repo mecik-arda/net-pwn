@@ -11,6 +11,14 @@
 
 **Cyberpunk Ag Saldiri Araci** — Deneysel guvenlik test platformu
 
+<p align="center">
+  <img src="https://img.shields.io/badge/python-3.10%2B-blue?logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20WSL2-00ff41" alt="Platform">
+  <img src="https://img.shields.io/badge/license-MIT-brightgreen" alt="License">
+  <img src="https://img.shields.io/badge/protocol-18-ff00ff" alt="Protocols">
+  <img src="https://img.shields.io/badge/commands-9-00ffff" alt="Commands">
+</p>
+
 ---
 
 ## ⚠️ YASAL UYARI
@@ -30,31 +38,47 @@
 
 ### Saldiri Motoru
 - **18 protokol** — SSH, FTP, Telnet, HTTP/S, SMB, RDP, MySQL, PostgreSQL, Redis, MongoDB, VNC, SMTP, POP3, IMAP, LDAP, SNMP
-- **Async motor** — Semaphore tabanli eszamanli baglanti, yapilandirilabilir thread sayisi
+- **Plugin mimarisi** — `protocols/` paketi, BaseProtocolHandler, yeni protokol eklemek tek dosya
+- **Queue-based worker pool** — Sabit bellek kullanimi, 1M+ wordlist'te RAM patlamasi olmaz
 - **Kaldigi yerden devam** — `--resume` ile yarida kalan saldiriya devam, otomatik indeks kaydi
 - **Anlik SQLite kayit** — Bulunan her kimlik aninda veritabanina yazilir, elektrik kesintisinde veri kaybi olmaz
 - **Coklu hedef kuyrugu** — `--target-file` ile dosyadaki tum hedeflere sırayla saldiri
 - **Bagimlilik kontrolu** — Eksik kutuphane varsa saldiri baslamadan uyari, 10.000'lik bos donguler onlenir
+- **Event-driven mimari** — AttackEvent/EventBus, UI motordan bagimsiz, yeni dinleyici tek satir
+
+### Anonimlik ve Kamuflaj
+- **SOCKS5/TOR proxy** — `--proxy socks5://127.0.0.1:9050` tum trafigi Tor uzerinden yonlendirir
+- **HTTP proxy** — `--proxy http://proxy:8080` kurumsal proxy destegi
+- **MAC spoofing** — Linux: `ip link`, Windows: registry; rastgele/manuel/restore
+
+### Parola Mutasyon Motoru
+- **Hashcat tarzi kurallar** — Leetspeak (`admin`→`4dm1n`), yil ekleme, ozel karakter, capitalize
+- **Firma odakli** — `--company "Acme"` → `Acme2026!`, `acmeAdmin#`, `4cm3@2026`
+- **Dinamik** — 1 kelime → 85+ variant, wordlist ile birlestirilebilir
 
 ### WiFi
 - **Canli WiFi tarama** — Windows: `netsh wlan`, Linux: `nmcli`/`iwlist`
 - **WiFi brute force** — WPA2-PSK parola denemesi (XML profil + baglanti kontrolu)
+- **WiFi deauth saldirisi** — scapy ile deauth paketleri + WPA handshake yakalama
 - **Interaktif WiFi menusu** — Tarama sonrasi numara ile ag secimi, dogrudan brute force baslatma
 
 ### Port Tarama ve Kesif
 - **Async port tarama** — 200+ eszamanli baglanti, 21 servis otomatik tespit
-- **CIDR/subnet desteği** — `192.168.1.0/24` tarzi alt ag taramasi
-- **Host discovery** — Ping sweep ile canli host tespiti, sadece aktif cihazlara port tarama
+- **Banner grabbing** — TCP banner'dan gercek servis/versiyon (SSH-2.0-OpenSSH_8.2)
+- **CVE veritabani** — 40+ CVE kaydi, eski surumler icin otomatik uyari
+- **CIDR/subnet desteği** — `192.168.1.0/24` tarzi alt ag taramasi + host discovery
 - **Tarama gecmisi** — SQLite'a kayit, `gecmis` komutu ile gecmisi sorgulama
 
-### MAC Spoofing
-- **Cross-platform** — Linux: `ip link`, Windows: registry
-- **Rastgele/manuel/restore** — `--mac`, `--restore` secenekleri
-- **Arayuz listeleme** — `--list` ile tum ag arayuzlerini ve MAC adreslerini goruntuleme
+### Dagıtık Saldırı (Cluster)
+- **Master-Worker mimarisi** — TCP tabanli, master is dagitir, worker'lar saldirir
+- **Coklu makine** — Farkli IP'lerden eszamanli saldiri, bant genisligi katlanir
 
-### Arayuz
+### Arayuz ve Raporlama
 - **Cyberpunk TUI** — Rich ile neon yesil/cyan/magenta canli dashboard
+- **HTML rapor** — Cyberpunk temali, tablolu, ozet istatistikli
 - **Coklu cikti** — JSON, TXT, CSV formatlari
+- **Debug modu** — `--debug` ile tum hatalar log dosyasina
+- **Config dosyasi** — `~/.config/netw-pwn/config.json` ile kalici ayarlar
 - **CTRL+C** — Graceful shutdown, bulunan kimlikler kaydedilir
 - **WSL destegi** — Linux native dosya sisteminde sorunsuz calisir
 
@@ -111,6 +135,15 @@ python main.py saldir 10.0.0.1 -p ssh -U users.txt -P pass.txt --db sonuclar.db 
 
 # Coklu hedef kuyrugu
 python main.py saldir DUMMY -T targets.txt -p ssh -U users.txt -P pass.txt
+
+# TOR / SOCKS5 proxy uzerinden anonim saldiri
+python main.py saldir 10.0.0.1 -p ssh -U users.txt -P pass.txt --proxy socks5://127.0.0.1:9050
+
+# Parola mutasyonu (1 kelime -> 85+ variant)
+python main.py saldir target.com -p http -u admin -w "Firma" --mutate --company "Firma"
+
+# Debug modu + config dosyasi
+python main.py saldir 10.0.0.1 -p all -U users.txt -P pass.txt --debug --config ~/pentest.json
 ```
 
 ### Port tarama
@@ -191,6 +224,17 @@ python main.py mac-degistir Ethernet0 --mac aa:bb:cc:dd:ee:ff
 python main.py mac-degistir wlan0 --restore
 ```
 
+### Dagıtık saldiri (Cluster)
+
+```bash
+# Master (ana sunucu — is dagitir)
+python main.py cluster-master -p 9000 -P wordlist.txt
+
+# Worker (farkli makinelerde — saldiriyi yapar)
+python main.py cluster-worker -c master-ip:9000 -t 10.0.0.1:22 -p ssh
+python main.py cluster-worker -c master-ip:9000 -t 10.0.0.1:3306 -p mysql
+```
+
 ### Protokolleri listele
 
 ```bash
@@ -220,6 +264,11 @@ python main.py saldir --list
 | `--rate-limit` | | `0` | Denemeler arasi bekleme |
 | `--resume` | | | Kaldigi yerden devam et |
 | `--db` | | `netw_pwn_results.db` | SQLite veritabani yolu |
+| `--proxy` | | | Proxy URL (socks5://127.0.0.1:9050) |
+| `--mutate` | | | Parola mutasyon motorunu aktif et |
+| `--company` | | | Mutasyon icin firma adi |
+| `--debug` | | | Detayli hata loglamasi |
+| `--config` | | | Yapilandirma dosyasi yolu |
 | `-o, --output` | | | Cikti dosyasi |
 | `-f, --format` | | `json` | Cikti formati: txt, json, csv |
 | `--no-banner` | | | Banner gizle |
@@ -277,29 +326,62 @@ python main.py saldir --list
 | `--host, -h` | | | Hedef IP'ye gore filtrele |
 | `--db` | | `netw_pwn_results.db` | SQLite veritabani yolu |
 
+### `cluster-master` komutu
+
+| Arguman | Kisayol | Varsayilan | Aciklama |
+|---------|---------|-----------|----------|
+| `--port, -p` | | `9000` | Master portu |
+| `--host, -h` | | `0.0.0.0` | Master bind adresi |
+| `-P, --passlist` | | | Paylastirilacak parola listesi |
+
+### `cluster-worker` komutu
+
+| Arguman | Kisayol | Varsayilan | Aciklama |
+|---------|---------|-----------|----------|
+| `--connect, -c` | (zorunlu) | | Master adresi (192.168.1.5:9000) |
+| `--target, -t` | (zorunlu) | | Saldiri hedefi (host:port) |
+| `-p, --protocol` | | `ssh` | Protokol |
+| `--timeout` | | `10.0` | Timeout (saniye) |
+
 ---
 
 ## Mimarisi
 
 ```
 netw-pwn/
-├── main.py          # CLI girisi, Typer argumanlar, Rich cyberpunk TUI (9 komut)
-├── engine.py        # Async brute force motoru (semaphore, retry, stats, resume)
-├── protocols/       # Plugin mimarisi — 16 protokol modulu
+├── main.py          # Sade giris noktasi (27 satir) — 11 komutu import + register
+├── cli/             # CLI komut modulleri
+│   ├── attack.py    # saldir komutu (202 satir)
+│   ├── wifi_cmd.py  # wifi-tara, wifi-saldir, wifi-menu
+│   ├── scan.py      # port-tara, gecmis
+│   ├── mac_cmd.py   # mac-degistir
+│   ├── deauth.py    # wifi-deauth
+│   ├── rapor_cmd.py # rapor
+│   └── cluster_cmd.py # cluster-master, cluster-worker
+├── ui/              # Rich terminal panel builder'lari
+│   └── views.py     # build_* panel fonksiyonlari + UI sabitleri
+├── engine.py        # Queue-worker pool, EventBus, retry, stats, resume
+├── protocols/       # Plugin mimarisi — 18 protokol
 │   ├── base.py      # BaseProtocolHandler (soyut taban sinif)
-│   ├── ssh.py ftp.py telnet.py http.py smb.py rdp.py
-│   ├── mysql.py postgres.py redis.py mongodb.py
-│   ├── vnc.py smtp.py pop3.py imap.py ldap.py snmp.py
-│   └── _vnc_crypto.py
+│   └── ssh.py ftp.py telnet.py http.py smb.py rdp.py ...
+├── wifi/            # WiFi Strategy Pattern (OS bagimsiz)
+│   ├── __init__.py  # Factory — OS'e gore dogru strateji
+│   ├── base.py      # Ortak tipler (WifiNetwork, _run)
+│   ├── windows.py   # Windows: netsh tarama + XML brute force
+│   └── linux.py     # Linux: nmcli/iwlist tarama + nmcli brute force
 ├── scanner.py       # Async port tarayici, CIDR, host discovery, banner grabbing
 ├── storage.py       # SQLite + ResultRepository (abstract) + scans gecmisi
-├── wifi.py          # WiFi tarama, brute force (Windows/Linux)
-├── wifi_deauth.py   # WiFi deauth saldirisi + handshake yakalama (scapy)
+├── wifi_deauth.py   # WiFi deauth + handshake yakalama (scapy)
 ├── mac_spoof.py     # MAC spoofing (cross-platform)
+├── mutation.py      # Parola mutasyon motoru
+├── proxy.py         # SOCKS4/SOCKS5/HTTP proxy
+├── cluster.py       # Master-Worker dagitik saldiri mimarisi
 ├── report.py        # Cyberpunk HTML rapor uretici
-├── cve_db.py        # Yerel CVE veritabani (40+ kayit, 11 servis)
-├── config.py        # JSON yapilandirma dosyasi yonetimi
-├── utils.py         # Wordlist, cikti, banner, tema, debug log
+├── cve_db.py        # Yerel CVE veritabani (40+ kayit)
+├── config.py        # JSON yapilandirma yonetimi
+├── utils.py         # Wordlist, cikti, banner, tema, LogAdapter
+├── setup.sh/.bat    # Tek komut kurulum
+├── .github/         # Issue sablonlari
 ├── requirements.txt
 ├── .gitignore
 ├── LICENSE

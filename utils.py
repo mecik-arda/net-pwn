@@ -42,27 +42,74 @@ BOLD_RED = Style(color="bright_red", bold=True)
 console = Console(theme=CYBERPUNK_THEME, highlight=False)
 
 import logging
-_debug_logger = None
+import logging.handlers
+_logger = logging.getLogger("netw_pwn")
+_logger.setLevel(logging.DEBUG)
+_logger.propagate = False
+
+
+class LogAdapter:
+    def __init__(self):
+        self._handlers = []
+
+    def add_file_handler(self, path: str, level: int = logging.DEBUG, fmt: str = None):
+        h = logging.FileHandler(path, encoding="utf-8")
+        h.setLevel(level)
+        h.setFormatter(logging.Formatter(fmt or "%(asctime)s [%(levelname)s] %(message)s"))
+        _logger.addHandler(h)
+        self._handlers.append(h)
+        return self
+
+    def add_syslog_handler(self, address: tuple = ("localhost", 514), facility: int = logging.handlers.SysLogHandler.LOG_USER):
+        try:
+            h = logging.handlers.SysLogHandler(address=address, facility=facility)
+            h.setLevel(logging.INFO)
+            h.setFormatter(logging.Formatter("netw-pwn: %(levelname)s %(message)s"))
+            _logger.addHandler(h)
+            self._handlers.append(h)
+        except Exception:
+            pass
+        return self
+
+    def add_stream_handler(self, level: int = logging.WARNING):
+        h = logging.StreamHandler()
+        h.setLevel(level)
+        h.setFormatter(logging.Formatter("[%(levelname)s] %(message)s"))
+        _logger.addHandler(h)
+        self._handlers.append(h)
+        return self
+
+    def remove_all(self):
+        for h in self._handlers:
+            _logger.removeHandler(h)
+        self._handlers.clear()
+
+
+_log_adapter = LogAdapter()
 
 
 def setup_debug_log(path: str = "netw_pwn_debug.log"):
-    global _debug_logger
-    _debug_logger = logging.getLogger("netw_pwn_debug")
-    _debug_logger.setLevel(logging.DEBUG)
-    if not _debug_logger.handlers:
-        h = logging.FileHandler(path, encoding="utf-8")
-        h.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
-        _debug_logger.addHandler(h)
+    if not _logger.handlers:
+        _log_adapter.add_file_handler(path, logging.DEBUG)
 
 
 def debug_log(msg: str):
-    if _debug_logger:
-        _debug_logger.debug(msg)
+    _logger.debug(msg)
 
 
 def debug_log_error(msg: str, exc: Exception = None):
-    if _debug_logger:
-        _debug_logger.error(msg, exc_info=exc is not None)
+    _logger.error(msg, exc_info=exc is not None)
+
+
+def setup_logger(file_path: str = None, syslog: bool = False, console_level: str = None):
+    _log_adapter.remove_all()
+    if file_path:
+        _log_adapter.add_file_handler(file_path)
+    if syslog:
+        _log_adapter.add_syslog_handler()
+    if console_level:
+        level = getattr(logging, console_level.upper(), logging.WARNING)
+        _log_adapter.add_stream_handler(level)
 
 
 def cyberpunk_banner() -> str:

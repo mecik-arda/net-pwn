@@ -81,14 +81,17 @@ async def _check_port(host: str, port: int, timeout: float, sem: asyncio.Semapho
                 banner = (await asyncio.wait_for(reader.read(1024), timeout=min(timeout, 1.5))).decode("utf-8", errors="ignore").strip()
             except Exception:
                 pass
-            try:
-                writer.write(b"HEAD / HTTP/1.0\r\n\r\n" if not banner else b"\r\n")
-                await asyncio.wait_for(writer.drain(), timeout=0.5)
-                extra = (await asyncio.wait_for(reader.read(2048), timeout=min(timeout, 1.0))).decode("utf-8", errors="ignore").strip()
-                if extra:
-                    banner = (banner + "\n" + extra).strip()
-            except Exception:
-                pass
+            http_ports = {80, 443, 8000, 8080, 8443, 9000}
+            if not banner or port in http_ports:
+                try:
+                    probe = b"HEAD / HTTP/1.0\r\n\r\n" if not banner else b"\r\n"
+                    writer.write(probe)
+                    await asyncio.wait_for(writer.drain(), timeout=0.5)
+                    extra = (await asyncio.wait_for(reader.read(2048), timeout=min(timeout, 1.0))).decode("utf-8", errors="ignore").strip()
+                    if extra:
+                        banner = (banner + "\n" + extra).strip()
+                except Exception:
+                    pass
             writer.close()
             await writer.wait_closed()
             service = _identify_service(port, banner)

@@ -11,3 +11,5 @@ pysnmp>=4.4.0
 pyfiglet>=1.0.0
 impacket>=0.10.0
 scapy>=2.5.0
+PySocks>=1.7.1
+aiohttp-socks>=0.8.4
